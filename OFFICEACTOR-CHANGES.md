@@ -32,7 +32,7 @@ Based on the upstream release v2.25.1 (merged on 2026-10-16).
 | `apps/frontend/src/components/ui/logo-text.component.tsx` | `LogoTextComponent` renders `OfficeActorMark`. | OfficeActor's logo on the sign-in and billing screens. |
 | `apps/frontend/src/app/(app)/(preview)/p/[id]/page.tsx` | `OfficeActorMark` instead of `/postiz.svg` and the Postiz name; the title is "OfficeActor Preview". | OfficeActor's logo on shared post previews, and its name in their link previews, which run no script. |
 | `apps/frontend/src/components/analytics/chart-social.tsx` | The `purple` scheme is OfficeActor's pink. | The chart is drawn on a canvas, which the CSS theme does not reach. |
-| `apps/frontend/public/favicon.ico` | Replaced by OfficeActor's favicon (`FE/public/favicon-v5.ico` in OfficeActor's repository). | Browser tab icon. |
+| `apps/frontend/public/favicon.ico` | Replaced by OfficeActor's favicon (`FE/public/favicon-v6.ico` in OfficeActor's repository). | Browser tab icon. |
 | `apps/frontend/public/no-channels-colors.svg`, `apps/frontend/public/peoplemarketplace.svg` | Purple replaced by pink tints, pink and Meerblau. | Illustrations shown as `<img>`, which the CSS theme does not reach. |
 
 ## Added files
