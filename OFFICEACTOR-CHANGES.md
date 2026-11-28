@@ -5,40 +5,75 @@ This fork of [Postiz](https://github.com/gitroomhq/postiz-app) adds what
 This file lists every change against the original project, so upstream releases
 can be merged with little effort. Keep it current with every change.
 
-Rules: configure through environment variables before changing code, add new
-files instead of rewriting existing ones, and hide features instead of deleting
-files. Logic goes into new files under `officeactor/`; a changed line in an
-upstream file carries the comment `OfficeActor:`, so
-`grep -rn "OfficeActor:" apps libraries` lists the spots after an update.
+Rules, so that an upstream release merges without conflicts:
+
+- Configure through environment variables before changing code.
+- Put everything into OfficeActor's own files, which carry `officeactor` in
+  their path. Upstream never touches them.
+- Never rewrite or delete lines of an upstream file:
+  - to replace or hide a component, add one line to `replacedModules` in
+    `apps/frontend/src/officeactor/officeactor.overrides.mjs`;
+  - to replace a public file, add one line to `replacedAssets` there;
+  - to hide what the surrounding markup leaves behind, add a rule to
+    `officeactor.theme.scss`;
+  - to refuse a route, add it to `officeactor.blocked.middleware.ts`.
+- Where an upstream file has to call OfficeActor's code, it gets a hook: added
+  lines only, marked with the comment `OfficeActor:`, so
+  `grep -rn "OfficeActor:" apps libraries` lists them.
+
+OfficeActor's repository enforces these rules with
+`scripts/tests/postizFork.test.js` (`npm run test:dev`). It compares the fork
+with the merged upstream release and fails for a changed upstream file that is
+not listed below, for a hook that replaces upstream lines, and for an override
+or hiding rule that no longer matches upstream's code.
 
 Based on the upstream release v2.25.1 (merged on 2026-10-16).
 
-## Changed upstream files
+## Hooks in upstream files
 
-| File | Change | Reason |
+Added lines only; the one exception is marked.
+
+| File | Hook | Reason |
 | --- | --- | --- |
 | `apps/backend/src/app.module.ts` | Imports `OfficeActorModule` (one import line, one entry in `imports`). | Mounts the OfficeActor bridge without touching `ApiModule`'s controller lists or its `AuthMiddleware`. |
 | `apps/backend/src/services/auth/providers/oauth.provider.ts` | `getUser` rejects a userinfo response without a non-empty `sub` and `email`. | Users are looked up by `providerId`; an undefined `sub` drops that filter and would sign in an arbitrary `GENERIC` user. |
+| `apps/frontend/next.config.js` | Calls `applyOfficeActorOverrides(nextConfig)`. | Replaced modules and public files (see below). |
 | `apps/frontend/src/proxy.ts` | Calls `officeActorSignIn` after the `/auth/logout` handling (one import, four lines). | Sign-in through OfficeActor as plain server redirects, without a Postiz page in between (see below). |
 | `libraries/react-shared-libraries/src/helpers/variable.context.tsx` | Optional `logoutUrl` variable. | Passes `POSTIZ_LOGOUT_URL` to the logout button. |
-| `apps/frontend/src/app/(app)/layout.tsx` | Passes `POSTIZ_LOGOUT_URL` as `logoutUrl`. | As above. |
-| `apps/frontend/src/components/layout/logout.component.tsx` | After logging out, goes to `logoutUrl` when set, otherwise `/` as before. | Logging out of Postiz also ends the OfficeActor session; otherwise automatic sign-in would log the user straight back in. |
-| `apps/frontend/src/components/new-layout/layout.component.tsx` | Renders neither the impersonation bar (nor its top padding of the left menu) nor the posting streak with its separator. | OfficeActor's customers and admins do not act as other users; the streak is not part of the offer. |
-| `apps/frontend/src/components/settings/global.settings.tsx` | Leaves out the sign-in method and "Delete Account". | Sign-in and accounts belong to OfficeActor; deleting would detach the user from its OfficeActor identity. |
-| `apps/frontend/src/components/settings/teams.component.tsx` | `canManageMembers = false` hides the invitation text, "Add another member" and "Remove"; the member list stays. | Members come from OfficeActor's projects. |
+| `apps/frontend/src/app/(app)/layout.tsx` | Passes `POSTIZ_LOGOUT_URL` as `logoutUrl`, and renders `OfficeActorTitle` in `<head>`. | As above, and "OfficeActor" instead of "Postiz" in the browser tab. |
+| `apps/frontend/src/components/layout/logout.component.tsx` | After logging out, goes to `logoutUrl` when it is set. | Logging out of Postiz also ends the OfficeActor session; otherwise automatic sign-in would log the user straight back in. |
 | `apps/frontend/src/app/global.scss` | Loads `officeactor.theme.scss` right after `colors.scss` (one `@use` line). | OfficeActor's colors (see Branding below). |
-| `apps/frontend/src/app/(app)/layout.tsx` | Renders `OfficeActorTitle` in `<head>`. | "OfficeActor" instead of "Postiz" in the browser tab. |
-| `apps/frontend/src/components/new-layout/logo.tsx` | `Logo` renders `OfficeActorMark` in the upstream logo's footprint. | OfficeActor's logo in the left menu and on `/oauth/authorize`. |
-| `apps/frontend/src/components/ui/logo-text.component.tsx` | `LogoTextComponent` renders `OfficeActorMark`. | OfficeActor's logo on the sign-in and billing screens. |
-| `apps/frontend/src/app/(app)/(preview)/p/[id]/page.tsx` | `OfficeActorMark` instead of `/postiz.svg` and the Postiz name; the title is "OfficeActor Preview". | OfficeActor's logo on shared post previews, and its name in their link previews, which run no script. |
-| `apps/frontend/src/components/analytics/chart-social.tsx` | The `purple` scheme is OfficeActor's pink. | The chart is drawn on a canvas, which the CSS theme does not reach. |
-| `apps/frontend/public/favicon.ico` | Replaced by OfficeActor's favicon (`FE/public/favicon-v6.ico` in OfficeActor's repository). | Browser tab icon. |
-| `apps/frontend/public/no-channels-colors.svg`, `apps/frontend/public/peoplemarketplace.svg` | Purple replaced by pink tints, pink and Meerblau. | Illustrations shown as `<img>`, which the CSS theme does not reach. |
+| `apps/frontend/src/components/analytics/chart-social.tsx` | Overwrites the `purple` scheme with OfficeActor's pink right after its declaration. | The chart is drawn on a canvas, which the CSS theme does not reach. |
+| `apps/frontend/src/app/(app)/(preview)/p/[id]/page.tsx` | The title is "OfficeActor Preview". **Replaces one upstream line.** | Link previews of shared posts read the title without running a script. |
+
+## Replaced modules and public files
+
+`officeactor.overrides.mjs` sets Turbopack's `resolveAlias`, so an import of
+`@gitroom/frontend/<module>` loads OfficeActor's file under
+`apps/frontend/src/officeactor/overrides/`, and adds `beforeFiles` rewrites, so a
+request for a public file is answered from `apps/frontend/public/officeactor/`.
+The upstream files stay as they are. The build stops when a listed file no
+longer exists, and with webpack (`--webpack`), which the aliases do not reach.
+
+| Upstream module or file | Replaced by | Effect |
+| --- | --- | --- |
+| `components/new-layout/logo` | `overrides/logo.tsx` | OfficeActor's logo in the left menu and on `/oauth/authorize`. |
+| `components/ui/logo-text.component` | `overrides/logo-text.component.tsx` | OfficeActor's logo on the sign-in and billing screens. |
+| `components/layout/impersonate` | `overrides/hidden.tsx`, which renders nothing | No impersonation bar: OfficeActor's customers and admins do not act as other users. The theme removes the room the left menu keeps for the bar. |
+| `components/layout/streak.component` | `overrides/hidden.tsx` | No posting streak, which is not part of the offer. The theme removes the separator that followed it. |
+| `components/settings/authentication.component`, `components/settings/delete-account.component` | `overrides/hidden.tsx` | Global Settings show neither the sign-in method nor "Delete Account". Sign-in and accounts belong to OfficeActor; deleting would detach the user from its OfficeActor identity. |
+| `components/settings/teams.component` | `overrides/teams.component.tsx` | Wraps the upstream member list in `.oa-team-readonly`, where the theme hides the invitation text, "Add another member" and "Remove". Members come from OfficeActor's projects. |
+| `/favicon.ico` | `public/officeactor/favicon.ico` | OfficeActor's favicon (`FE/public/favicon-v6.ico` in OfficeActor's repository). |
+| `/postiz.svg` | `public/officeactor/mark.svg` | OfficeActor's mark on shared post previews (`FE/public/assets/oa-mark.svg` in OfficeActor's repository, its `viewBox` cropped to the artwork). The theme hides Postiz's lettering next to it and shows the mark with its letters 48px wide. |
+| `/no-channels-colors.svg`, `/peoplemarketplace.svg` | The same names under `public/officeactor/` | Purple replaced by pink tints, pink and Meerblau. The illustrations are shown as `<img>`, which the CSS theme does not reach. |
 
 ## Added files
 
 | File | Purpose |
 | --- | --- |
+| `apps/frontend/src/officeactor/officeactor.overrides.mjs` | The lists `replacedModules` and `replacedAssets`, and `applyOfficeActorOverrides`, which applies them to the Next configuration (see above). |
+| `apps/frontend/src/officeactor/overrides/` | The files that replace upstream modules: `logo.tsx`, `logo-text.component.tsx`, `teams.component.tsx` and `hidden.tsx`. |
+| `apps/frontend/public/officeactor/` | The files that replace upstream public files. |
 | `apps/backend/src/officeactor/officeactor.module.ts` | Registers the bridge controller, guard, service and repository and the open controller, and applies `OfficeActorBlockedMiddleware`; mounts nothing in `MCP_ONLY` mode, like `ApiModule`. |
 | `apps/backend/src/officeactor/officeactor.blocked.middleware.ts` | Refuses upstream routes for actions OfficeActor manages with 403 (see below), without changing their controllers. |
 | `apps/frontend/src/officeactor/officeactor.proxy.ts` | Sign-in through OfficeActor on the server: redirect to OfficeActor, redeem the returned code, loop guard (see below). |
@@ -191,15 +226,19 @@ dark website. The light mode keeps Postiz's layout with the same accents.
 
 After merging an upstream release:
 
-1. Resolve conflicts in the changed files above in favor of OfficeActor; for the
-   replaced images keep OfficeActor's version.
+1. A conflict can only come up where upstream changed the lines right next to a
+   hook: keep both sides. Replaced modules and public files cannot conflict,
+   because their upstream files are untouched.
 2. In OfficeActor's repository, run `npm run test:dev`.
-   `scripts/tests/postizBranding.test.js` lists purple classes, colors and
-   `colors.scss` variables that the theme does not cover yet, and checks the
-   changed lines above. Add what it names to `officeactor.theme.scss`; a color
-   of another brand goes on the test's own list instead.
+   - `scripts/tests/postizFork.test.js` names an override whose upstream module
+     moved or is imported differently, and a hiding rule whose markup changed.
+   - `scripts/tests/postizBranding.test.js` lists purple classes, colors and
+     `colors.scss` variables that the theme does not cover yet, and checks the
+     hooks above. Add what it names to `officeactor.theme.scss`; a color of
+     another brand goes on the test's own list instead.
 3. Look at the calendar, the post editor and the settings in both modes, with
-   the browser in German.
+   the browser in German, and check that what OfficeActor hides is still hidden
+   (see Features OfficeActor manages).
 
 ## Deployment on Render
 

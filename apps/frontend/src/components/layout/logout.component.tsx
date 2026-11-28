@@ -8,7 +8,9 @@ import { setCookie } from '@gitroom/frontend/components/layout/layout.context';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 export const LogoutComponent: FC<{ isIcon?: boolean }> = ({ isIcon }) => {
   const fetch = useFetch();
-  const { isGeneral, isSecured, logoutUrl } = useVariables();
+  const { isGeneral, isSecured } = useVariables();
+  // OfficeActor: POSTIZ_LOGOUT_URL, where logging out goes (see below)
+  const { logoutUrl } = useVariables();
   const t = useT();
 
   const logout = useCallback(async () => {
@@ -30,9 +32,13 @@ export const LogoutComponent: FC<{ isIcon?: boolean }> = ({ isIcon }) => {
       }
       // OfficeActor: POSTIZ_LOGOUT_URL ends the identity provider's session as well, so
       // automatic sign-in does not log the user straight back in.
-      window.location.href = logoutUrl || '/';
+      if (logoutUrl) {
+        window.location.href = logoutUrl;
+        return;
+      }
+      window.location.href = '/';
     }
-  }, [logoutUrl]);
+  }, []);
   return (
     <>
       <div className="cursor-pointer" onClick={logout}>

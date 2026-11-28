@@ -355,3 +355,36 @@ html:root #left-menu {
 html:root #left-menu > div {
   min-width: 0;
 }
+
+// Hidden parts ----------------------------------------------------------------
+// officeactor.overrides.mjs replaces the components OfficeActor hides, so their
+// upstream files stay untouched. These rules remove what the surrounding
+// upstream markup leaves behind.
+
+// Super admins: layout.component.tsx keeps room for the impersonation bar
+html:root #left-menu {
+  padding-top: 0;
+}
+// Top bar: the separator that followed the posting streak would come first
+html:root .text-textItemBlur > .bg-blockSeparator:first-child {
+  display: none;
+}
+// Team settings (overrides/teams.component.tsx): members come from
+// OfficeActor's projects, so no invitation text, "Remove" or "Add another member"
+// (the last selector is the row that only holds "Add another member")
+html:root .oa-team-readonly h3 + div,
+html:root .oa-team-readonly button,
+html:root .oa-team-readonly div:not([class]):has(> button) {
+  display: none;
+}
+// Shared post preview: /postiz.svg is OfficeActor's mark (a replaced public
+// file); Postiz's lettering next to it goes. The mark's letters are 48px wide,
+// with the star reaching past the 44px Postiz gives its logo.
+html:root div:has(> svg[viewBox='0 0 366 167']) {
+  display: none;
+}
+html:root a[href='/'] > div > img[src='/postiz.svg'] {
+  width: 60px;
+  max-width: none;
+  height: auto;
+}

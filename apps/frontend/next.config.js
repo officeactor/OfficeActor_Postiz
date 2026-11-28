@@ -1,5 +1,6 @@
 // @ts-check
 import { withSentryConfig } from '@sentry/nextjs';
+import { applyOfficeActorOverrides } from './src/officeactor/officeactor.overrides.mjs';
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
@@ -56,6 +57,9 @@ const nextConfig = {
     ];
   },
 };
+
+// OfficeActor: replaced modules and public files
+applyOfficeActorOverrides(nextConfig);
 
 export default withSentryConfig(nextConfig, {
   org: process.env.SENTRY_ORG,
