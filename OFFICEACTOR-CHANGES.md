@@ -27,7 +27,7 @@ with the merged upstream release and fails for a changed upstream file that is
 not listed below, for a hook that replaces upstream lines, and for an override
 or hiding rule that no longer matches upstream's code.
 
-Based on the upstream release v2.25.1 (merged on 2026-10-16).
+Based on the upstream release v2.26.0 (merged on 2026-11-28).
 
 ## Hooks in upstream files
 
@@ -142,7 +142,9 @@ OfficeActor's "Social Media" button links to `<Postiz URL>/api/oa-open/<organiza
   login sets only `auth`, so the user lands in the chosen organization.
 - **Why public:** like `/user/change-org` it only stores a preference.
   `AuthMiddleware` ignores an id that is not one of the user's organizations and
-  falls back to the first one. It needs neither the bridge secret nor a session.
+  falls back to the first one with a subscription, then to the first one
+  (without billing always the first one). It needs neither the bridge secret
+  nor a session.
 - **Prefix:** `oa-open` deliberately does not start with `officeactor`, so a
   later restriction of `/api/officeactor` to OfficeActor's servers leaves the
   button working.
@@ -165,6 +167,11 @@ signs users without an organization out again.
     passes its `auth` cookie on in a redirect to the remembered path or `/`.
     The backend's Set-Cookie headers are appended after every
     `response.cookies` change, which would otherwise drop them.
+  - The visitor's cookies go to the backend without `org`, Postiz's invitation
+    cookie: since v2.26.0 this route adds whoever signs in to the invitation's
+    organization, and memberships come from OfficeActor's projects only. (An
+    invitation is signed with `JWT_SECRET` and only the refused
+    `POST /settings/team` issues one, so none exists.)
   - Unknown users (`token` instead of `login`) and failures go to
     `POSTIZ_OAUTH_AUTH_URL?fehler=anmeldung`. A counter cookie (`oa_sign_in`,
     60 seconds) sends the fourth sign-in within a minute to `?fehler=schleife`,
@@ -222,7 +229,9 @@ dark website. The light mode keeps Postiz's layout with the same accents.
   pages keep their upstream `metadata.title`.
 - **Not changed:** the font, texts that mention Postiz, emails, the chat widgets
   of the backend's MCP apps, status colors and other brands' colors (Stripe,
-  Farcaster, Facebook's text-post backgrounds).
+  Farcaster, Facebook's text-post backgrounds). The public page for connecting
+  a channel through a link (`/integrations/connect/<token>`, since v2.26.0)
+  shows OfficeActor's mark and colors, and its texts still name Postiz.
 
 After merging an upstream release:
 

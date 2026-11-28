@@ -65,6 +65,15 @@ const safeReturnPath = (value?: string) =>
     ? value
     : '/';
 
+// The backend adds whoever signs in to the organization of an invitation
+// cookie (`org`). Memberships come from OfficeActor's projects only, so that
+// cookie never reaches the backend.
+const cookiesWithoutInvitation = (request: NextRequest) =>
+  (request.headers.get('cookie') || '')
+    .split(';')
+    .filter((cookie) => cookie.trim().split('=')[0] !== 'org')
+    .join(';');
+
 const redeemCode = async (request: NextRequest) => {
   const { searchParams } = request.nextUrl;
   try {
@@ -72,7 +81,7 @@ const redeemCode = async (request: NextRequest) => {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        cookie: request.headers.get('cookie') || '',
+        cookie: cookiesWithoutInvitation(request),
       },
       body: JSON.stringify({
         code: searchParams.get('code'),

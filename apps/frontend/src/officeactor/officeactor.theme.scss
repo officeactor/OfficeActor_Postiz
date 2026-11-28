@@ -229,7 +229,8 @@ html:root .hover\:to-\[\#9d6eff\]:hover {
 }
 
 // Postiz magenta and its secondary buttons → Meerblau
-html:root :is(.bg-\[\#FC69FF\], .bg-\[\#D82D7E\]) {
+// (#FF3EA2 is the dot of an unread notification)
+html:root :is(.bg-\[\#FC69FF\], .bg-\[\#D82D7E\], .bg-\[\#FF3EA2\]) {
   background-color: var(--oa-blue);
 }
 html:root .border-\[\#FC69FF\] {
