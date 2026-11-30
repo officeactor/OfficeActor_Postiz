@@ -389,3 +389,11 @@ html:root a[href='/'] > div > img[src='/postiz.svg'] {
   max-width: none;
   height: auto;
 }
+// Polotno design editor (replaced by overrides/hidden.tsx): its two buttons go,
+// "Design Media" next to "Insert Media" in the post editor (the only place with
+// DesignMediaIcon) and "Editor" next to a channel's cover image (the only
+// element with !bg-customColor45)
+html:root div:has(> div > div > svg > g[clip-path='url(#clip0_designmedia)']),
+html:root button[class~='!bg-customColor45'] {
+  display: none;
+}

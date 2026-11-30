@@ -23,6 +23,8 @@ export const replacedModules = {
   'components/layout/streak.component': 'hidden.tsx',
   'components/settings/authentication.component': 'hidden.tsx',
   'components/settings/delete-account.component': 'hidden.tsx',
+  // The Polotno design editor needs a paid license; not part of the offer
+  'components/launches/polonto': 'hidden.tsx',
 };
 
 // A request for the public file is answered with OfficeActor's file.

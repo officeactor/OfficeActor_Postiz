@@ -6,6 +6,7 @@ const Hidden = (): null => null;
 
 // components/settings/authentication.component: sign-in belongs to OfficeActor
 // components/settings/delete-account.component: so do accounts
+// components/launches/polonto: the Polotno design editor needs a paid license
 export default Hidden;
 
 // components/layout/impersonate: nobody acts as another user
