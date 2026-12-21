@@ -9,6 +9,8 @@ import {
   AnalyticsMetric,
   formatMetric,
 } from '@gitroom/frontend/components/platform-analytics/analytics.metric';
+// OfficeActor: OfficeActor's pink; a canvas does not take the CSS theme
+import { paintOfficeActorLine } from '@gitroom/frontend/officeactor/officeactor.chart';
 
 // The one large chart of the analytics page: the selected metric day by day,
 // with its axes, its average and its peak
@@ -164,6 +166,8 @@ export const AnalyticsChart: FC<{
         },
       },
     });
+    // OfficeActor: the metric's line in OfficeActor's pink instead of purple
+    paintOfficeActorLine(chart);
 
     return () => chart.destroy();
   }, [points, average, metric, mode]);

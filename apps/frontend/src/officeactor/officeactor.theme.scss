@@ -181,6 +181,9 @@ html:root .bg-\[\#612bd3\]\/10,
 html:root .bg-\[\#AA0FA4\]\/10 {
   background-color: rgb(var(--oa-pink-rgb) / 0.1);
 }
+html:root .bg-\[\#612bd3\]\/15 {
+  background-color: rgb(var(--oa-pink-rgb) / 0.15);
+}
 html:root :is(.border-\[\#612BD3\], .border-\[\#622FF6\]),
 html:root .focus\:border-\[\#612BD3\]:focus {
   border-color: var(--oa-pink);

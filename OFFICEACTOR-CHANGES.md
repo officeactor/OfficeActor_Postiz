@@ -27,7 +27,7 @@ with the merged upstream release and fails for a changed upstream file that is
 not listed below, for a hook that replaces upstream lines, and for an override
 or hiding rule that no longer matches upstream's code.
 
-Based on the upstream release v2.26.0 (merged on 2026-11-28).
+Based on the upstream release v2.30.0 (merged on 2026-12-21).
 
 ## Hooks in upstream files
 
@@ -43,7 +43,7 @@ Added lines only; the one exception is marked.
 | `apps/frontend/src/app/(app)/layout.tsx` | Passes `POSTIZ_LOGOUT_URL` as `logoutUrl`, and renders `OfficeActorTitle` in `<head>`. | As above, and "OfficeActor" instead of "Postiz" in the browser tab. |
 | `apps/frontend/src/components/layout/logout.component.tsx` | After logging out, goes to `logoutUrl` when it is set. | Logging out of Postiz also ends the OfficeActor session; otherwise automatic sign-in would log the user straight back in. |
 | `apps/frontend/src/app/global.scss` | Loads `officeactor.theme.scss` right after `colors.scss` (one `@use` line). | OfficeActor's colors (see Branding below). |
-| `apps/frontend/src/components/analytics/chart-social.tsx` | Overwrites the `purple` scheme with OfficeActor's pink right after its declaration. | The chart is drawn on a canvas, which the CSS theme does not reach. |
+| `apps/frontend/src/components/platform-analytics/analytics.chart.tsx` | Calls `paintOfficeActorLine(chart)` right after the chart is created (one import, one call). | The analytics chart is drawn on a canvas, which the CSS theme does not reach; its line and fill become OfficeActor's pink. (Until v2.26.0 the same hook sat in `components/analytics/chart-social.tsx`, which v2.30.0 deleted.) |
 | `apps/frontend/src/app/(app)/(preview)/p/[id]/page.tsx` | The title is "OfficeActor Preview". **Replaces one upstream line.** | Link previews of shared posts read the title without running a script. |
 
 ## Replaced modules and public files
@@ -61,7 +61,7 @@ longer exists, and with webpack (`--webpack`), which the aliases do not reach.
 | `components/ui/logo-text.component` | `overrides/logo-text.component.tsx` | OfficeActor's logo on the sign-in and billing screens. |
 | `components/layout/impersonate` | `overrides/hidden.tsx`, which renders nothing | No impersonation bar: OfficeActor's customers and admins do not act as other users. The theme removes the room the left menu keeps for the bar. |
 | `components/layout/streak.component` | `overrides/hidden.tsx` | No posting streak, which is not part of the offer. The theme removes the separator that followed it. |
-| `components/settings/authentication.component`, `components/settings/delete-account.component` | `overrides/hidden.tsx` | Global Settings show neither the sign-in method nor "Delete Account". Sign-in and accounts belong to OfficeActor; deleting would detach the user from its OfficeActor identity. |
+| `components/settings/authentication.component`, `components/settings/delete-account.component` | `overrides/hidden.tsx` | Global Settings show neither the sign-in method nor "Delete Account". Sign-in and accounts belong to OfficeActor; deleting would detach the user from its OfficeActor identity. Since v2.30.0 the deletion link page (`/delete-account/<token>`) takes its confirmation `useConfirmDeleteAccount` from the same module; `hidden.tsx` answers it with one that never agrees, so that page deletes nothing either. |
 | `components/launches/polonto` | `overrides/hidden.tsx` | No Polotno design editor: it is a commercial SDK that needs a paid license in production, and `NEXT_PUBLIC_POLOTNO` is not set. Its code is no longer loaded; the theme hides its two buttons, "Design Media" in the post editor and "Editor" next to a channel's cover image. |
 | `components/settings/teams.component` | `overrides/teams.component.tsx` | Wraps the upstream member list in `.oa-team-readonly`, where the theme hides the invitation text, "Add another member" and "Remove". Members come from OfficeActor's projects. |
 | `/favicon.ico` | `public/officeactor/favicon.ico` | OfficeActor's favicon (`FE/public/favicon-v6.ico` in OfficeActor's repository). |
@@ -89,6 +89,7 @@ longer exists, and with webpack (`--webpack`), which the aliases do not reach.
 | `apps/frontend/src/officeactor/officeactor.theme.scss` | OfficeActor's colors over Postiz's theme (see Branding below). |
 | `apps/frontend/src/officeactor/officeactor.logo.tsx` | `OfficeActorMark`, OfficeActor's oA* mark, framed on its letters. |
 | `apps/frontend/src/officeactor/officeactor.title.tsx` | `OfficeActorTitle`, the inline script that renames the browser tab. |
+| `apps/frontend/src/officeactor/officeactor.chart.ts` | `paintOfficeActorLine`, which sets a chart's line and fill to OfficeActor's pink and redraws it. |
 | `OFFICEACTOR-CHANGES.md` | This file. |
 
 ## OfficeActor bridge
@@ -201,9 +202,24 @@ verwaltet.`) for these routes, whatever the user's role; the UI hides them:
 - `POST /user/delete-account`
 - with `POSTIZ_OAUTH_AUTO_LOGIN=true`: Postiz's own sign-in routes (above)
 
+Left open on purpose (decided on 2026-12-21, with v2.30.0):
+
+- `PUT /settings/team/:id`: a super admin, which only OfficeActor's admins are,
+  changes a member's role between `USER` and `ADMIN`; Teams shows the role
+  selector for them. The next `PUT /officeactor/organizations/:id/members/:sub`
+  sets the role OfficeActor gives again.
+- `POST /user/impersonate/send-deletion-link`, `POST /user/delete-account-link`
+  and `/check`: only an impersonating super admin can send a deletion link, and
+  impersonation is refused, so no link exists; the link page's confirmation
+  never agrees either (see Replaced modules).
+
 Routes that `ApiModule`'s `AuthMiddleware` covers still answer 401 without a
 session. Not changed, because already off without billing or a Sentry DSN: the
-Chrome extension link and the feedback button.
+Chrome extension link and the feedback button. Also off since v2.30.0 without
+their variables: comment automations (`AUTOMATIONS_VERIFY_TOKEN`), the review
+request banner and emails (only with `STRIPE_PUBLISHABLE_KEY`), and the X,
+LinkedIn and Google Tag Manager trackers (`NEXT_PUBLIC_X_PIXEL`,
+`NEXT_PUBLIC_LINKEDIN_PIXEL`, `NEXT_PUBLIC_GTM_ID`).
 
 ## Branding
 

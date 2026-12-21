@@ -9,6 +9,11 @@ const Hidden = (): null => null;
 // components/launches/polonto: the Polotno design editor needs a paid license
 export default Hidden;
 
+// components/settings/delete-account.component, since v2.30.0 also used by the
+// deletion link page (components/settings/delete-account.link): the
+// confirmation never agrees, so that page deletes nothing either
+export const useConfirmDeleteAccount = () => async (): Promise<boolean> => false;
+
 // components/layout/impersonate: nobody acts as another user
 export const Impersonate = Hidden;
 
