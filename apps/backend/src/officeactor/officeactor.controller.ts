@@ -3,6 +3,7 @@ import {
   Controller,
   Delete,
   Get,
+  Header,
   Param,
   Put,
   UseGuards,
@@ -51,6 +52,14 @@ export class OfficeActorController {
   @Get('/organizations/:id')
   getOrganization(@Param('id') id: string) {
     return this._officeActorService.getOrganization(id);
+  }
+
+  // The organization's API key, with which OfficeActor's connector gateway
+  // calls Postiz's MCP endpoint (/mcp) for this organization.
+  @Get('/organizations/:id/connector-key')
+  @Header('Cache-Control', 'no-store')
+  getConnectorKey(@Param('id') id: string) {
+    return this._officeActorService.getConnectorKey(id);
   }
 
   @Put('/organizations/:id/members/:sub')

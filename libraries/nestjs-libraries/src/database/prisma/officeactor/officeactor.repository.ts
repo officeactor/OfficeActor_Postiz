@@ -162,6 +162,35 @@ export class OfficeActorRepository {
     });
   }
 
+  // The key /mcp and the public API look organizations up by
+  // (OrganizationRepository.getOrgByApiKey compares it as stored).
+  getOrganizationApiKey(id: string) {
+    return this._organization.model.organization.findUnique({
+      where: {
+        id,
+      },
+      select: {
+        apiKey: true,
+        deletedAt: true,
+      },
+    });
+  }
+
+  // A key as Postiz creates it (OrganizationRepository.createOrgAndUser),
+  // written only while the organization has none.
+  setMissingApiKey(id: string) {
+    return this._organization.model.organization.updateMany({
+      where: {
+        id,
+        apiKey: null,
+        deletedAt: null,
+      },
+      data: {
+        apiKey: AuthService.fixedEncryption(makeSecureId(20)),
+      },
+    });
+  }
+
   getOrganizations() {
     return this._organization.model.organization.findMany({
       where: {

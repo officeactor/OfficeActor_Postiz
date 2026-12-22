@@ -197,6 +197,30 @@ export class OfficeActorService {
     };
   }
 
+  // The key Postiz's MCP endpoint (/mcp) and public API take for this
+  // organization, the value Postiz shows its members as the public API key.
+  // OfficeActor's connector gateway keeps it in memory only. An organization
+  // without one gets one, as every organization Postiz creates has.
+  async getConnectorKey(id: string) {
+    checkOrganizationId(id);
+    const organization =
+      await this._officeActorRepository.getOrganizationApiKey(id);
+    if (!organization || organization.deletedAt) {
+      throw new NotFoundException('Organization not found');
+    }
+    if (organization.apiKey) {
+      return { key: organization.apiKey };
+    }
+
+    // Only fills an empty key, so concurrent calls end with the same one.
+    await this._officeActorRepository.setMissingApiKey(id);
+    const updated = await this._officeActorRepository.getOrganizationApiKey(id);
+    if (!updated?.apiKey) {
+      throw new NotFoundException('Organization not found');
+    }
+    return { key: updated.apiKey };
+  }
+
   async addMember(id: string, sub: string, role: OfficeActorMemberRole) {
     checkOrganizationId(id);
     checkSub(sub);

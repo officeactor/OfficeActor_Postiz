@@ -81,7 +81,7 @@ longer exists, and with webpack (`--webpack`), which the aliases do not reach.
 | `apps/backend/src/officeactor/officeactor.guard.ts` | Requires `Authorization: Bearer <OFFICEACTOR_BRIDGE_SECRET>`; answers 404 when the secret is missing or shorter than 32 characters. |
 | `apps/backend/src/officeactor/officeactor.controller.ts` | Bridge routes under `/officeactor` (see below). Excluded from Swagger. |
 | `apps/backend/src/officeactor/officeactor.open.controller.ts` | Public `GET /oa-open/:id` for OfficeActor's "Social Media" button (see below). Excluded from Swagger. |
-| `libraries/nestjs-libraries/src/database/prisma/officeactor/officeactor.service.ts` | Validates ids, upserts users, organizations and memberships, deactivates users, keeps OfficeActor admins in every organization. |
+| `libraries/nestjs-libraries/src/database/prisma/officeactor/officeactor.service.ts` | Validates ids, upserts users, organizations and memberships, deactivates users, keeps OfficeActor admins in every organization, hands out an organization's API key for OfficeActor's connector gateway. |
 | `libraries/nestjs-libraries/src/database/prisma/officeactor/officeactor.repository.ts` | Prisma queries for the service, selecting only the fields it needs. |
 | `libraries/nestjs-libraries/src/dtos/officeactor/officeactor.dto.ts` | Request validation and the shared `sub` pattern. |
 | `.github/workflows/officeactor-image.yml` | Builds and pushes the image OfficeActor deploys on Render (see below). |
@@ -124,6 +124,7 @@ Through the bundled nginx it is reachable at `/api/officeactor/...`.
 | `DELETE /officeactor/users/:sub` | – | Deactivates the user, removes super-admin rights and all memberships. `{ deactivated: false }` if unknown. |
 | `PUT /officeactor/organizations/:id` | `{ name }` | Creates the organization with OfficeActor's UUID, or renames it; adds all active admins. |
 | `GET /officeactor/organizations/:id` | – | Name and members (`sub`, `email`, `role`, `disabled`), without deleted accounts. |
+| `GET /officeactor/organizations/:id/connector-key` | – | `{ key }`: the organization's API key, the one `/mcp` and the public API take (`Organization.apiKey`, as stored). OfficeActor's connector gateway calls Postiz's MCP endpoint with it and keeps it in memory only. An organization without a key gets one first, as Postiz creates them; an existing key is never changed. `Cache-Control: no-store`. 404 if unknown or deleted. |
 | `PUT /officeactor/organizations/:id/members/:sub` | `{ role: "SUPERADMIN" \| "ADMIN" }` | Adds or updates the membership and re-enables it. Admins always get `SUPERADMIN`. 404 if user or organization is missing. |
 | `DELETE /officeactor/organizations/:id/members/:sub` | – | Removes the membership; `{ removed: false }` if there was none. 409 for admins. |
 
