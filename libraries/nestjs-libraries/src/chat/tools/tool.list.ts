@@ -24,6 +24,7 @@ import { PostAnalyticsTool } from '@gitroom/nestjs-libraries/chat/tools/post.ana
 import { UploadWidgetTool } from '@gitroom/nestjs-libraries/chat/tools/upload.widget.tool';
 import { UploadWidgetTicketTool } from '@gitroom/nestjs-libraries/chat/tools/upload.widget.ticket.tool';
 import { UploadWidgetStatusTool } from '@gitroom/nestjs-libraries/chat/tools/upload.widget.status.tool';
+import { officeActorTools } from '@gitroom/nestjs-libraries/chat/tools/officeactor.tool.list';
 
 export const toolList = [
   IntegrationListTool,
@@ -52,4 +53,5 @@ export const toolList = [
   UploadWidgetTool,
   UploadWidgetTicketTool,
   UploadWidgetStatusTool,
+  ...officeActorTools, // OfficeActor: read and change one post, for its connector only
 ];

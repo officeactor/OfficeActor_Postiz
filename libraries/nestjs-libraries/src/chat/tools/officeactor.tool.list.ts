@@ -1,0 +1,20 @@
+import { Module } from '@nestjs/common';
+import { OfficeActorPostsRepository } from '@gitroom/nestjs-libraries/database/prisma/officeactor/officeactor.posts.repository';
+import { OfficeActorPostsService } from '@gitroom/nestjs-libraries/database/prisma/officeactor/officeactor.posts.service';
+import { OfficeActorPostDetailsTool } from '@gitroom/nestjs-libraries/chat/tools/officeactor.post.details.tool';
+import { OfficeActorPostUpdateTool } from '@gitroom/nestjs-libraries/chat/tools/officeactor.post.update.tool';
+
+// OfficeActor's own tools, added to toolList. They are mcpOnly, so Postiz's
+// in-app agent does not get them, and need the bridge secret, so a Postiz
+// without OfficeActor does not list them.
+export const officeActorTools = [
+  OfficeActorPostDetailsTool,
+  OfficeActorPostUpdateTool,
+];
+
+// What the tools need, imported by ChatModule.
+@Module({
+  providers: [OfficeActorPostsRepository, OfficeActorPostsService],
+  exports: [OfficeActorPostsRepository, OfficeActorPostsService],
+})
+export class OfficeActorToolsModule {}
