@@ -85,10 +85,11 @@ longer exists, and with webpack (`--webpack`), which the aliases do not reach.
 | `apps/backend/src/officeactor/officeactor.open.controller.ts` | Public `GET /oa-open/:id` for OfficeActor's "Social Media" button (see below). Excluded from Swagger. |
 | `libraries/nestjs-libraries/src/database/prisma/officeactor/officeactor.service.ts` | Validates ids, upserts users, organizations and memberships, deactivates users, keeps OfficeActor admins in every organization, hands out an organization's API key for OfficeActor's connector gateway. |
 | `libraries/nestjs-libraries/src/database/prisma/officeactor/officeactor.repository.ts` | Prisma queries for the service, selecting only the fields it needs. |
-| `libraries/nestjs-libraries/src/chat/tools/officeactor.channel.states.tool.ts`, `officeactor.post.details.tool.ts`, `officeactor.post.update.tool.ts` | The MCP tools `officeActorChannelStatesTool`, `officeActorPostDetailsTool` and `officeActorPostUpdateTool` (see below). |
+| `libraries/nestjs-libraries/src/chat/tools/officeactor.channel.states.tool.ts`, `officeactor.media.delete.tool.ts`, `officeactor.media.rename.tool.ts`, `officeactor.post.details.tool.ts`, `officeactor.post.update.tool.ts` | The MCP tools `officeActorChannelStatesTool`, `officeActorMediaDeleteTool`, `officeActorMediaRenameTool`, `officeActorPostDetailsTool` and `officeActorPostUpdateTool` (see below). |
 | `libraries/nestjs-libraries/src/chat/tools/officeactor.tool.list.ts` | `officeActorTools`, the list of these tools, and `OfficeActorToolsModule`, which provides what they need. |
 | `libraries/nestjs-libraries/src/database/prisma/officeactor/officeactor.posts.service.ts` | `OfficeActorPostsService`: reads one post completely and changes it through `PostsService`, keeping its Temporal workflow in step. |
 | `libraries/nestjs-libraries/src/database/prisma/officeactor/officeactor.posts.repository.ts` | Reads the library rows (id, path, original name) behind the media of a post. |
+| `libraries/nestjs-libraries/src/database/prisma/officeactor/officeactor.media.service.ts`, `officeactor.media.repository.ts` | `OfficeActorMediaService`: renames a library file, and deletes it unless a post still needs it. |
 | `libraries/nestjs-libraries/src/dtos/officeactor/officeactor.dto.ts` | Request validation and the shared `sub` pattern. |
 | `.github/workflows/officeactor-image.yml` | Builds and pushes the image OfficeActor deploys on Render (see below). |
 | `var/docker/officeactor-start.sh` | Start command on Render and in OfficeActor's local stack (see below). |
@@ -143,12 +144,15 @@ the calls for one `sub` one after another: `providerId` has no unique index.
 
 OfficeActor's connector gateway calls Postiz's MCP endpoint with the key of
 `connector-key`. Upstream has no tool that reads a post completely, none that
-changes its text, comments, time or state, and `integrationList` does not say
-whether a channel's login expired, so the fork adds three:
+changes its text, comments, time or state, none that renames or deletes a file
+of the media library, and `integrationList` does not say whether a channel's
+login expired, so the fork adds five:
 
 | Tool | What it does |
 | --- | --- |
 | `officeActorChannelStatesTool` | Per connected channel: `refreshNeeded`, `disabled` and `pageMissing` (`IntegrationService.needsPageSelection`), with the account name. Read-only; tokens are not even read (`getIntegrationsList`). |
+| `officeActorMediaDeleteTool` | Removes one file from the media library as the dashboard does (`deletedAt`; the stored file stays, so published posts keep it). A file that a scheduled post, a draft or a repeating post uses, also in a comment, as a cover or in the settings, stays: `deleted: false` and the first ten of these posts. |
+| `officeActorMediaRenameTool` | Sets `originalName`, the name `mediaListTool` and the dashboard show and search. |
 | `officeActorPostDetailsTool` | One post by `id`: content and media of the post and of every comment (library id, original name, path, alternative text, cover), settings, publish date, state, the error as the calendar words it, the platform's link and the repeat interval. Read-only; no token leaves the service. |
 | `officeActorPostUpdateTool` | Changes `content`, `comments` (the full new list; an `id` keeps that comment with its media), `attachments`, `settings` (merged), `date` and `type` (`schedule` or `draft`) of one post. What is left out stays, tags, group and repeat interval included. |
 
@@ -158,7 +162,7 @@ whether a channel's login expired, so the fork adds three:
   endpoint. A user who connects an AI client there with the organization's API
   key sees them as well; they do nothing the same user cannot do in the
   calendar.
-- **What can change:** scheduled posts and drafts. A published or failed post
+- **What can change in posts:** scheduled posts and drafts. A published or failed post
   is refused, and so is a scheduled one due in less than a minute, because
   its workflow may wake up meanwhile.
 - **Checks:** those of `PostsService.updateUnpublishedPost`; a draft may be
