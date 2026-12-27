@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { OfficeActorPostsRepository } from '@gitroom/nestjs-libraries/database/prisma/officeactor/officeactor.posts.repository';
 import { OfficeActorPostsService } from '@gitroom/nestjs-libraries/database/prisma/officeactor/officeactor.posts.service';
+import { OfficeActorChannelStatesTool } from '@gitroom/nestjs-libraries/chat/tools/officeactor.channel.states.tool';
 import { OfficeActorPostDetailsTool } from '@gitroom/nestjs-libraries/chat/tools/officeactor.post.details.tool';
 import { OfficeActorPostUpdateTool } from '@gitroom/nestjs-libraries/chat/tools/officeactor.post.update.tool';
 
@@ -8,6 +9,7 @@ import { OfficeActorPostUpdateTool } from '@gitroom/nestjs-libraries/chat/tools/
 // in-app agent does not get them, and need the bridge secret, so a Postiz
 // without OfficeActor does not list them.
 export const officeActorTools = [
+  OfficeActorChannelStatesTool,
   OfficeActorPostDetailsTool,
   OfficeActorPostUpdateTool,
 ];

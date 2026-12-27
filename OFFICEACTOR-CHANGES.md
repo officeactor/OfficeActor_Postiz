@@ -85,7 +85,7 @@ longer exists, and with webpack (`--webpack`), which the aliases do not reach.
 | `apps/backend/src/officeactor/officeactor.open.controller.ts` | Public `GET /oa-open/:id` for OfficeActor's "Social Media" button (see below). Excluded from Swagger. |
 | `libraries/nestjs-libraries/src/database/prisma/officeactor/officeactor.service.ts` | Validates ids, upserts users, organizations and memberships, deactivates users, keeps OfficeActor admins in every organization, hands out an organization's API key for OfficeActor's connector gateway. |
 | `libraries/nestjs-libraries/src/database/prisma/officeactor/officeactor.repository.ts` | Prisma queries for the service, selecting only the fields it needs. |
-| `libraries/nestjs-libraries/src/chat/tools/officeactor.post.details.tool.ts`, `officeactor.post.update.tool.ts` | The MCP tools `officeActorPostDetailsTool` and `officeActorPostUpdateTool` (see below). |
+| `libraries/nestjs-libraries/src/chat/tools/officeactor.channel.states.tool.ts`, `officeactor.post.details.tool.ts`, `officeactor.post.update.tool.ts` | The MCP tools `officeActorChannelStatesTool`, `officeActorPostDetailsTool` and `officeActorPostUpdateTool` (see below). |
 | `libraries/nestjs-libraries/src/chat/tools/officeactor.tool.list.ts` | `officeActorTools`, the list of these tools, and `OfficeActorToolsModule`, which provides what they need. |
 | `libraries/nestjs-libraries/src/database/prisma/officeactor/officeactor.posts.service.ts` | `OfficeActorPostsService`: reads one post completely and changes it through `PostsService`, keeping its Temporal workflow in step. |
 | `libraries/nestjs-libraries/src/database/prisma/officeactor/officeactor.posts.repository.ts` | Reads the library rows (id, path, original name) behind the media of a post. |
@@ -142,15 +142,17 @@ the calls for one `sub` one after another: `providerId` has no unique index.
 ## Tools for OfficeActor's connector
 
 OfficeActor's connector gateway calls Postiz's MCP endpoint with the key of
-`connector-key`. Upstream has no tool that reads a post completely, and none
-that changes its text, comments, time or state, so the fork adds two:
+`connector-key`. Upstream has no tool that reads a post completely, none that
+changes its text, comments, time or state, and `integrationList` does not say
+whether a channel's login expired, so the fork adds three:
 
 | Tool | What it does |
 | --- | --- |
+| `officeActorChannelStatesTool` | Per connected channel: `refreshNeeded`, `disabled` and `pageMissing` (`IntegrationService.needsPageSelection`), with the account name. Read-only; tokens are not even read (`getIntegrationsList`). |
 | `officeActorPostDetailsTool` | One post by `id`: content and media of the post and of every comment (library id, original name, path, alternative text, cover), settings, publish date, state, the error as the calendar words it, the platform's link and the repeat interval. Read-only; no token leaves the service. |
 | `officeActorPostUpdateTool` | Changes `content`, `comments` (the full new list; an `id` keeps that comment with its media), `attachments`, `settings` (merged), `date` and `type` (`schedule` or `draft`) of one post. What is left out stays, tags, group and repeat interval included. |
 
-- **Who sees them:** both are `mcpOnly`, so Postiz's in-app agent and its
+- **Who sees them:** all are `mcpOnly`, so Postiz's in-app agent and its
   self-hosted relay do not get them, and `available()` needs
   `OFFICEACTOR_BRIDGE_SECRET`. They are listed only on an organization's own MCP
   endpoint. A user who connects an AI client there with the organization's API
