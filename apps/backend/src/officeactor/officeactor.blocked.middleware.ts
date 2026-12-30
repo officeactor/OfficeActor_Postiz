@@ -17,6 +17,8 @@ const managedRoutes: RouteInfo[] = [
   { path: 'user/impersonate', method: RequestMethod.POST },
   // Deleting the account would detach it from its OfficeActor identity
   { path: 'user/delete-account', method: RequestMethod.POST },
+  // Since v2.31.0 a deletion link is redeemed here, without a session
+  { path: 'public/delete-account-link/delete', method: RequestMethod.POST },
 ];
 
 // Postiz's own accounts: with sign-in through OfficeActor nobody has a Postiz

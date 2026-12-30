@@ -10,9 +10,13 @@ const Hidden = (): null => null;
 export default Hidden;
 
 // components/settings/delete-account.component, since v2.30.0 also used by the
-// deletion link page (components/settings/delete-account.link): the
-// confirmation never agrees, so that page deletes nothing either
+// deletion link page (components/settings/delete-account.link), since v2.31.0
+// under the second name: the confirmation never agrees, so that page deletes
+// nothing either
 export const useConfirmDeleteAccount = () => async (): Promise<boolean> => false;
+export const useDeleteAccountConfirm = () => async (
+  _info?: unknown
+): Promise<boolean> => false;
 
 // components/layout/impersonate: nobody acts as another user
 export const Impersonate = Hidden;

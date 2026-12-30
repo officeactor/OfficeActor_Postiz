@@ -27,7 +27,7 @@ with the merged upstream release and fails for a changed upstream file that is
 not listed below, for a hook that replaces upstream lines, and for an override
 or hiding rule that no longer matches upstream's code.
 
-Based on the upstream release v2.30.0 (merged on 2026-12-21).
+Based on the upstream release v2.31.0 (merged on 2026-12-30).
 
 ## Hooks in upstream files
 
@@ -63,7 +63,7 @@ longer exists, and with webpack (`--webpack`), which the aliases do not reach.
 | `components/ui/logo-text.component` | `overrides/logo-text.component.tsx` | OfficeActor's logo on the sign-in and billing screens. |
 | `components/layout/impersonate` | `overrides/hidden.tsx`, which renders nothing | No impersonation bar: OfficeActor's customers and admins do not act as other users. The theme removes the room the left menu keeps for the bar. |
 | `components/layout/streak.component` | `overrides/hidden.tsx` | No posting streak, which is not part of the offer. The theme removes the separator that followed it. |
-| `components/settings/authentication.component`, `components/settings/delete-account.component` | `overrides/hidden.tsx` | Global Settings show neither the sign-in method nor "Delete Account". Sign-in and accounts belong to OfficeActor; deleting would detach the user from its OfficeActor identity. Since v2.30.0 the deletion link page (`/delete-account/<token>`) takes its confirmation `useConfirmDeleteAccount` from the same module; `hidden.tsx` answers it with one that never agrees, so that page deletes nothing either. |
+| `components/settings/authentication.component`, `components/settings/delete-account.component` | `overrides/hidden.tsx` | Global Settings show neither the sign-in method nor "Delete Account". Sign-in and accounts belong to OfficeActor; deleting would detach the user from its OfficeActor identity. Since v2.30.0 the deletion link page (`/delete-account/<token>`) takes its confirmation from the same module, since v2.31.0 under the name `useDeleteAccountConfirm` (before: `useConfirmDeleteAccount`); `hidden.tsx` exports both, and both never agree, so that page deletes nothing either. Without the name the page imports, the frontend build fails. |
 | `components/launches/polonto` | `overrides/hidden.tsx` | No Polotno design editor: it is a commercial SDK that needs a paid license in production, and `NEXT_PUBLIC_POLOTNO` is not set. Its code is no longer loaded; the theme hides its two buttons, "Design Media" in the post editor and "Editor" next to a channel's cover image. |
 | `components/settings/teams.component` | `overrides/teams.component.tsx` | Wraps the upstream member list in `.oa-team-readonly`, where the theme hides the invitation text, "Add another member" and "Remove". Members come from OfficeActor's projects. |
 | `/favicon.ico` | `public/officeactor/favicon.ico` | OfficeActor's favicon (`FE/public/favicon-v6.ico` in OfficeActor's repository). |
@@ -167,6 +167,14 @@ login expired, so the fork adds five:
   its workflow may wake up meanwhile.
 - **Checks:** those of `PostsService.updateUnpublishedPost`; a draft may be
   incomplete, a scheduled post may not. Nothing is saved when one fails.
+- **Link preview cards (since v2.31.0):** saving goes through
+  `PostsService.createPost`. When the organization switched on automatic link
+  preview cards (Global Settings, off by default), a Facebook or LinkedIn post
+  without media whose settings have no `url` gets the first link of its text
+  as the card, also when only the time or the state changes. Upstream's
+  `postDateTool` and dragging in the calendar go through `changeDate` and add
+  none. A stored `url` stays, even when the text changes; an empty one means
+  no card.
 - **Workflow:** `postWorkflowV113` reads the time once, when it starts, and the
   content when it wakes up. A change of content therefore leaves it alone. For
   a change of time or state the service ends the waiting run, asks Temporal
@@ -177,9 +185,10 @@ login expired, so the fork adds five:
   - `publishing: false` in the answer: saved, but no run was found. The hourly
     `missingPostWorkflow` then publishes the post late.
 - **After an upstream merge:** check `PostsService.createPost` (`type`,
-  `keepGroup`), `startWorkflow` and what the post workflow reads after its
-  sleep. OfficeActor's `scripts/tests/postizPostUpdate.test.js` covers the
-  service with stand-ins, `postizGateway.integration.test.js` the whole way.
+  `keepGroup`, what it adds to settings), `startWorkflow` and what the post
+  workflow reads after its sleep. OfficeActor's
+  `scripts/tests/postizPostUpdate.test.js` covers the service with stand-ins,
+  `postizGateway.integration.test.js` the whole way.
 
 ## Opening an organization from OfficeActor
 
@@ -249,6 +258,8 @@ verwaltet.`) for these routes, whatever the user's role; the UI hides them:
   add by email), `DELETE /settings/team/:id`, `POST /user/join-org`
 - impersonation: `GET` and `POST /user/impersonate`
 - `POST /user/delete-account`
+- `POST /public/delete-account-link/delete` (since v2.31.0): there a deletion
+  link is redeemed without a session, the signed link alone is the proof
 - with `POSTIZ_OAUTH_AUTO_LOGIN=true`: Postiz's own sign-in routes (above)
 
 Left open on purpose (decided on 2026-12-21, with v2.30.0):
@@ -257,10 +268,17 @@ Left open on purpose (decided on 2026-12-21, with v2.30.0):
   changes a member's role between `USER` and `ADMIN`; Teams shows the role
   selector for them. The next `PUT /officeactor/organizations/:id/members/:sub`
   sets the role OfficeActor gives again.
-- `POST /user/impersonate/send-deletion-link`, `POST /user/delete-account-link`
-  and `/check`: only an impersonating super admin can send a deletion link, and
-  impersonation is refused, so no link exists; the link page's confirmation
-  never agrees either (see Replaced modules).
+- `POST /user/impersonate/send-deletion-link`: only a super admin with an
+  `impersonate` cookie or header can send a deletion link. The routes that set
+  it are refused, but `AuthMiddleware` still accepts one set by hand, so a link
+  is not impossible. It deletes nothing: the route that redeems it is refused
+  (above), and the link page's confirmation never agrees (see Replaced
+  modules).
+- `POST /public/delete-account-link`: only tells the holder of a signed link
+  whether it is valid and which account it belongs to.
+
+`POST /user/delete-account-link` and `/check`, open with v2.30.0, no longer
+exist in v2.31.0.
 
 Routes that `ApiModule`'s `AuthMiddleware` covers still answer 401 without a
 session. Not changed, because already off without billing or a Sentry DSN: the
